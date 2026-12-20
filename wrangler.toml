@@ -1,0 +1,10 @@
+name = "nightowl-scan"
+main = "src/worker.js"
+compatibility_date = "2024-09-23"
+
+# Optional: store deep-scan waitlist emails in a KV namespace.
+# The worker runs fine without it (the lead endpoint just logs instead).
+# To enable: create a KV namespace, then uncomment and set your own id.
+# [[kv_namespaces]]
+# binding = "LEADS"
+# id = "<your-kv-namespace-id>"
