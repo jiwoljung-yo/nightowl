@@ -1,0 +1,22 @@
+name: "NIGHTOWL Web Security Scan"
+description: "Passive + OSINT web security scan with a letter grade. Use only on domains you own."
+branding:
+  icon: "shield"
+  color: "purple"
+inputs:
+  url:
+    description: "URL to scan (a domain you own or are authorized to test)"
+    required: true
+  min_grade:
+    description: "Fail the job if the grade is below this (A/B/C/D/F). Empty = never fail."
+    required: false
+    default: ""
+runs:
+  using: "composite"
+  steps:
+    - name: NIGHTOWL scan
+      shell: bash
+      env:
+        NIGHTOWL_URL: ${{ inputs.url }}
+        NIGHTOWL_MIN_GRADE: ${{ inputs.min_grade }}
+      run: node "${{ github.action_path }}/cli.mjs"
