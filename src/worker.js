@@ -693,9 +693,9 @@ export const PAGE = `<!DOCTYPE html>
   .sub{color:var(--mut);margin:0 0 32px;font-size:15px}
   form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
   .row{display:flex;gap:10px}
-  input[type=url]{flex:1;background:#0b0f17;border:1px solid var(--line);border-radius:8px;
+  #target{flex:1;background:#0b0f17;border:1px solid var(--line);border-radius:8px;
     color:var(--ink);padding:13px 14px;font-size:15px;font-family:inherit}
-  input[type=url]:focus{outline:none;border-color:var(--blue)}
+  #target:focus{outline:none;border-color:var(--blue)}
   button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:0 22px;font-size:15px;
     font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
   button:disabled{opacity:.5;cursor:default}
@@ -751,7 +751,7 @@ export const PAGE = `<!DOCTYPE html>
 
   <form id="scanForm">
     <div class="row">
-      <input type="url" id="target" placeholder="example.com" autocomplete="off" required>
+      <input type="text" inputmode="url" id="target" placeholder="example.com" autocomplete="off" spellcheck="false" required>
       <button type="submit" id="go">무료 점검</button>
     </div>
     <label class="aup">
