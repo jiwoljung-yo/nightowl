@@ -64,11 +64,14 @@ export function isPrivateHost(host) {
     if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
     if (a >= 224) return true;                         // multicast/reserved
   }
-  // IPv6 루프백/ULA/링크로컬
-  if (h === "::1" || h === "::" ) return true;
-  if (h.startsWith("fc") || h.startsWith("fd")) return true; // ULA fc00::/7
-  if (h.startsWith("fe80")) return true;                     // link-local
-  if (h.startsWith("::ffff:")) return true;                  // v4-mapped
+  // IPv6 루프백/ULA/링크로컬 — 콜론이 있는 진짜 IPv6 리터럴에만 적용
+  // (도메인 이름 오차단 방지: fdic.gov, fcbarcelona.com 등이 사설로 오인되던 버그)
+  if (h.includes(":")) {
+    if (h === "::1" || h === "::") return true;
+    if (h.startsWith("fc") || h.startsWith("fd")) return true; // ULA fc00::/7
+    if (h.startsWith("fe80")) return true;                     // link-local
+    if (h.startsWith("::ffff:")) return true;                  // v4-mapped
+  }
   return false;
 }
 
