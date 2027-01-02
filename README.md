@@ -88,10 +88,11 @@ MIT — see [LICENSE](./LICENSE).
 ## Keep watching it
 
 A one-off grade only tells you about today. **[scan.nightowlscan.com/app](https://scan.nightowlscan.com/app)**
-is a free hosted console (no signup, no install) where you can save a few domains and re-check them
-on demand. Upgrading adds **daily automatic re-checks** with an alert only when your grade drops or
-a new issue shows up (Slack / Discord / Teams / ntfy) — the same passive checks above, just running
-on a schedule instead of only when you remember to.
+is a free hosted console (sign in with Google, no install) where you can save a few domains and
+re-check them on demand — free checks are tied to your account, not your browser. Upgrading adds
+**daily automatic re-checks** with an alert only when your grade drops or a new issue shows up
+(Slack / Discord / Teams / ntfy) — the same passive checks above, just running on a schedule
+instead of only when you remember to.
 
 Passive checks and OSINT tell you how a site is *exposed and configured*. Finding what actually gets
 **exploited** — auth/authorization bypass, injection, vulnerable business logic, and whether a leaked
