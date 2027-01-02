@@ -114,9 +114,13 @@ export async function runScan(target, fetchImpl) {
 
   // 본문은 이미 받은 응답이다(추가 요청 아님). 안전하게 읽고 상한을 둔다.
   let html = "";
+  // 확인하지 못한 검사 목록. "못 봤다"를 "문제 없음"으로 보여주지 않기 위한 것(절대 숨기지 말 것).
+  const unchecked = [];
   try {
     if (typeof resp.text === "function") html = await readCapped(resp);
-  } catch { html = ""; }
+  } catch { html = ""; unchecked.push("secret", "cve"); }
+  // 오류·차단 페이지(4xx/5xx)를 받았다면 실제 사이트 본문을 본 게 아니다.
+  if (resp.status >= 400 && !unchecked.length) unchecked.push("secret", "cve");
 
   const setCookies = typeof h.getSetCookie === "function" ? h.getSetCookie() : [];
 
@@ -163,10 +167,12 @@ export async function runScan(target, fetchImpl) {
   // ── 11) 제3자 OSINT(대상 무접촉): 서브도메인(CT로그) + 이메일 스푸핑(DNS) ──
   const host = finalURL.hostname;
   const [subs, email] = await Promise.all([
-    discoverSubdomains(doFetch, host).catch(() => []),
-    checkEmailSecurity(doFetch, host).catch(() => []),
+    discoverSubdomains(doFetch, host).catch(() => lookupFailed()),
+    checkEmailSecurity(doFetch, host).catch(() => lookupFailed()),
   ]);
   findings.push(...subs, ...email);
+  if (subs.failed) unchecked.push("osint");
+  if (email.failed) unchecked.push("email");
 
   findings.sort((a, b) => sevRank(b.severity) - sevRank(a.severity));
 
@@ -181,7 +187,14 @@ export async function runScan(target, fetchImpl) {
     counts,
     tech: techs.map((t) => (t.version ? `${t.name} ${t.version}` : t.name)),
     findings,
+    unchecked,
   };
+}
+
+// 조회 실패 표시가 붙은 결과. 빈 배열(문제 없음)과 구분한다.
+function lookupFailed(list = []) {
+  list.failed = true;
+  return list;
 }
 
 async function readCapped(resp) {
@@ -493,13 +506,13 @@ export async function discoverSubdomains(doFetch, host) {
   try {
     const r = await doFetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctrl.signal });
     clearTimeout(timer);
-    if (!r || typeof r.json !== "function") return [];
+    if (!r || r.ok === false || typeof r.json !== "function") return lookupFailed();
     rows = await r.json();
   } catch {
     clearTimeout(timer);
-    return [];
+    return lookupFailed();
   }
-  if (!Array.isArray(rows)) return [];
+  if (!Array.isArray(rows)) return lookupFailed();
   const set = new Set();
   for (const row of rows) {
     const nv = (row && row.name_value) || "";
@@ -534,8 +547,10 @@ export async function checkEmailSecurity(doFetch, host) {
     try {
       const r = await doFetch(url, { headers: { Accept: "application/dns-json" }, signal: ctrl.signal });
       clearTimeout(timer);
-      if (!r || typeof r.json !== "function") return { ok: false, records: [] };
+      if (!r || r.ok === false || typeof r.json !== "function") return { ok: false, records: [] };
       const j = await r.json();
+      // DNS 응답코드 0(정상)·3(이름 없음)만 확정. SERVFAIL 등은 조회 실패다.
+      if (j && j.Status !== undefined && j.Status !== 0 && j.Status !== 3) return { ok: false, records: [] };
       const records = (j && j.Answer ? j.Answer : [])
         .map((a) => String(a.data || "").replace(/^"|"$/g, "").replace(/"\s*"/g, ""));
       return { ok: true, records };
@@ -561,6 +576,7 @@ export async function checkEmailSecurity(doFetch, host) {
         `${apex}에 SPF(v=spf1) 레코드가 없습니다. 허가된 발신 서버를 지정하지 않아 스푸핑에 취약합니다.`));
     }
   }
+  if (!dmarc.ok || !root.ok) return lookupFailed(f);
   return f;
 }
 
